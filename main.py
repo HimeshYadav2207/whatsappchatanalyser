@@ -1,6 +1,11 @@
 import streamlit as st
 import pandas as pd
 import requests
+import hashlib
+import io
+import textwrap
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_pdf import PdfPages
 import altair as alt
 from textblob import TextBlob
 import chat
@@ -138,13 +143,14 @@ with history:
     filtered = view[view["message"].str.contains(search,case=False,regex=False,na=False)] if search else view
     st.dataframe(filtered[["date","user","message"]],hide_index=True,use_container_width=True)
     st.download_button("Export filtered messages (CSV)",filtered[["date","user","message"]].to_csv(index=False).encode("utf-8"),"chatlens_messages.csv","text/csv")
+selection_id = hashlib.sha256((hashlib.sha256(data.encode()).hexdigest() + repr((user, bounds))).encode()).hexdigest()
 with ai:
     st.subheader("Gemini-powered conversation insights")
     st.caption("Optional AI analysis • Google Gemini")
     st.warning("Generating insights sends selected message text to Google Gemini. Only proceed if you have permission from participants. Avoid confidential or sensitive chats.")
     sample = view.sort_values("date").tail(200)
     aliases = {name: f"Participant {i+1}" for i, name in enumerate(sample["user"].unique())}
-    transcript = "\\n".join(f"{aliases[row.user]}: {row.message}" for row in sample.itertuples())[-16000:]
+    transcript = "\n".join(f"{aliases[row.user]}: {row.message}" for row in sample.itertuples())[-16000:]
     st.caption("Uses up to 200 recent messages and 16,000 characters from the current selection. Sender labels are replaced, but message text may still contain personal information.")
     consent = st.checkbox("I have permission to send this selected conversation text to Google Gemini.")
     if st.button("Generate AI insights", disabled=not consent, type="primary"):
@@ -162,8 +168,9 @@ with ai:
                         timeout=60)
                 if response.ok:
                     parts = response.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                    answer = "\\n".join(p.get("text", "") for p in parts if not p.get("thought"))
+                    answer = "\n".join(p.get("text", "") for p in parts if not p.get("thought"))
                     if answer.strip():
+                        st.session_state["ai_report"] = (selection_id, answer)
                         st.markdown(answer)
                         st.caption("AI-generated interpretation of a limited sample; verify against the original messages.")
                     else:
@@ -173,4 +180,41 @@ with ai:
         except (requests.RequestException, KeyError, ValueError, IndexError, FileNotFoundError):
             st.error("AI insights unavailable. Check Streamlit Secrets and try again.")
 st.divider()
+st.subheader("Download analytics report")
+saved = st.session_state.get("ai_report")
+include_ai = st.checkbox("Include generated AI insights", disabled=not (saved and saved[0] == selection_id))
+def make_report():
+    buffer = io.BytesIO()
+    with PdfPages(buffer) as pdf:
+        fig = Figure(figsize=(8.27, 11.69), facecolor="white")
+        fig.text(.09,.94,"ChatLens | Conversation report",fontsize=23,color="#123b36",weight="bold")
+        fig.text(.09,.90,f"{view['date'].min():%d %b %Y} - {view['date'].max():%d %b %Y}",fontsize=11)
+        fig.text(.09,.86,f"Messages: {n:,}    Words: {words:,}    Links: {links:,}",fontsize=13)
+        fig.text(.09,.82,f"Participants: {view['user'].nunique()}    Mean length: {view['message'].str.len().mean():.1f} characters",fontsize=11)
+        ax = fig.add_axes([.13,.49,.77,.26])
+        monthly_counts = view.groupby(view["date"].dt.to_period("M")).size()
+        ax.plot(monthly_counts.index.to_timestamp(),monthly_counts.values,color="#16836b",marker="o",markersize=3)
+        ax.set_title("Monthly message activity",loc="left")
+        ax.tick_params(axis="x",labelrotation=30,labelsize=8)
+        ax2 = fig.add_axes([.20,.12,.70,.25])
+        top = view["user"].value_counts().head(10).sort_values()
+        ax2.barh([f"Participant {i+1}" for i in range(len(top))],top.values,color="#16836b")
+        ax2.set_title("Top 10 participants (anonymous labels)",loc="left")
+        fig.text(.09,.045,"Private report | Current filters | Participant names omitted from charts",fontsize=9,color="#52636b")
+        pdf.savefig(fig)
+        if include_ai and saved and saved[0] == selection_id:
+            lines = []
+            for paragraph in saved[1].splitlines():
+                lines.extend(textwrap.wrap(paragraph.replace("**","").replace("### ",""),width=85) or [""])
+            for offset in range(0,len(lines),39):
+                page = Figure(figsize=(8.27,11.69),facecolor="white")
+                page.text(.09,.94,"AI insights | Gemini",fontsize=22,color="#123b36",weight="bold")
+                page.text(.09,.90,"Limited sample; verify against original messages.",fontsize=10)
+                for i,line in enumerate(lines[offset:offset+39]):
+                    page.text(.09,.86-i*.020,line,fontsize=9)
+                page.text(.09,.045,"AI output may contain personal information. Share carefully.",fontsize=9)
+                pdf.savefig(page)
+    return buffer.getvalue()
+st.caption("Report uses the current selection. AI text may contain personal information.")
+st.download_button("Download PDF report",make_report(),"chatlens_report.pdf","application/pdf")
 st.caption("ChatLens • Python · Streamlit · Pandas · Altair · TextBlob")
