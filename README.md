@@ -1,46 +1,71 @@
-# 📊 WhatsApp Chat Analyzer
+# ChatLens
 
-A web-based tool that analyzes exported WhatsApp chats (CSV/TXT) and visualizes messaging patterns, user activity, sentiment, and emoji usage — all through an interactive Streamlit dashboard.
+**Beyond Messages. Into Insights.**
+
+An AI-powered WhatsApp conversation analytics dashboard built with Python and Streamlit.
+
+[Launch live demo](https://whatsappchatanalyser-9sm9difc6hr7cwgigguqxs.streamlit.app/)
 
 ## Features
-- 📈 Visualizes most active users and message frequency trends
-- 😊 Sentiment analysis of chat messages using TextBlob
-- 😂 Emoji usage tracking and breakdown
-- 📊 Interactive charts and graphs built with Matplotlib and Seaborn
-- 🌐 Deployed as a live web app using Streamlit — no coding needed to use it
 
-## Tech Stack
-- **Language:** Python
-- **Libraries:** Pandas, Matplotlib, Seaborn, TextBlob, Emoji
-- **Framework:** Streamlit
+- Android and iOS text export parsing, including multiline messages
+- Participant and date filters
+- Daily and monthly activity, participant rankings and weekly heatmaps
+- Word clouds, frequent words and emoji statistics
+- Estimated reply gaps, session initiators and basic English sentiment analysis
+- Searchable message history and CSV export
+- Opt-in Gemini conversation summaries
+- PDF analytics reports with optional AI insights
+- Synthetic demo mode
 
-## How to Run Locally
+## Architecture
 
-1. Clone the repository
+```mermaid
+flowchart TD
+ A[WhatsApp TXT or demo] --> B[Parser: chat.py]
+ B --> C[Pandas dataframe]
+ C --> D[Filters and analytics]
+ D --> E[Streamlit and Altair dashboard]
+ D --> F[CSV and PDF exports]
+ D --> G[Consent and limited message sample]
+ G --> H[Gemini API]
+ H --> I[AI insights]
+ I --> F
+```
+
+## Technology stack
+
+Python, Streamlit, Pandas, Altair, Matplotlib, TextBlob, WordCloud, Requests and Google Gemini API.
+
+## Run locally
+
 ```bash
-git clone https://github.com/HimeshYadav2207/whatsappchatanalyser.git
+git clone -b chatlens-ui https://github.com/HimeshYadav2207/whatsappchatanalyser.git
 cd whatsappchatanalyser
+python -m venv .venv
+# Activate the virtual environment for your OS
+pip install -r requirements.txt
+streamlit run main.py
 ```
 
-2. Install dependencies
-```bash
-pip install streamlit pandas matplotlib seaborn textblob emoji
+For optional AI features, create `.streamlit/secrets.toml` locally or use Streamlit Cloud Secrets:
+
+```toml
+GEMINI_API_KEY = "your-key"
 ```
 
-3. Run the app
-```bash
-streamlit run app.py
-```
+Never commit this file or share your key. The optional `GEMINI_MODEL` setting overrides the default model if availability changes.
 
-4. Export your WhatsApp chat (Settings → Export Chat → Without Media) and upload the file into the app to see the analysis.
+## Usage
 
-## Screenshot
-![App Screenshot](screenshot.png)
+Export a WhatsApp chat without media, upload the TXT file, select participants and dates, and explore the dashboard. Alternatively, use the synthetic demo. Generate AI insights only with permission, then optionally include them in the PDF export.
 
-## Future Improvements
-- Word cloud visualization of most-used words
-- Support for group chat multi-user comparison
-- Downloadable analysis report
+## Privacy and limitations
 
----
-Built as a personal project to explore data analysis and visualization with Python.
+Uploaded messages are processed by the hosted app. AI analysis sends up to 200 recent selected messages and 16,000 characters to Google Gemini only after consent. Sender aliases do not anonymize message contents. PDF charts use anonymous participant rankings, but AI output may contain personal information. Do not upload or publish private chats without permission.
+
+Reply gaps and session starts are heuristics, not direct-reply detection. TextBlob may misclassify Hinglish and sarcasm. AI summaries cover a limited sample and can be inaccurate. Export formats vary; media contents are not analyzed.
+
+## Project status
+
+The redesigned app is maintained on `chatlens-ui`. Live deployment includes the dashboard and Gemini integration. Screenshots should use synthetic demo data.
