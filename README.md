@@ -4,7 +4,7 @@
 
 An AI-powered WhatsApp conversation analytics dashboard built with Python and Streamlit.
 
-[Launch live demo](https://whatsappchatanalyser-9sm9difc6hr7cwgigguqxs.streamlit.app/)
+[Launch live demo](https://chatlens-pro.streamlit.app/)
 
 ## Features
 
