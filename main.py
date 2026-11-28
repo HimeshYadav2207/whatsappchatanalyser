@@ -153,7 +153,7 @@ with ai:
             if not key:
                 st.error("Configure GEMINI_API_KEY in Streamlit Secrets.")
             else:
-                model = st.secrets.get("GEMINI_MODEL", "gemini-2.5-flash")
+                model = st.secrets.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
                 with st.spinner("Analyzing conversation..."):
                     response = requests.post(
                         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
