@@ -1,10 +1,16 @@
-# ChatLens
+# ChatLens Pro
+
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-34d399) ![Gemini](https://img.shields.io/badge/AI-Gemini-6366f1) ![Version](https://img.shields.io/badge/version-1.1-16836b)
 
 **Beyond Messages. Into Insights.**
 
 An AI-powered WhatsApp conversation analytics dashboard built with Python and Streamlit.
 
 [Launch live demo](https://chatlens-pro.streamlit.app/)
+
+## Project highlights
+
+Tested interactively with a WhatsApp export containing 16,398 messages spanning over two years. A built-in synthetic demo lets visitors explore the app without uploading private conversations.
 
 ## Features
 
@@ -62,10 +68,10 @@ Export a WhatsApp chat without media, upload the TXT file, select participants a
 
 ## Privacy and limitations
 
-Uploaded messages are processed by the hosted app. AI analysis sends up to 200 recent selected messages and 16,000 characters to Google Gemini only after consent. Sender aliases do not anonymize message contents. PDF charts use anonymous participant rankings, but AI output may contain personal information. Do not upload or publish private chats without permission.
+Uploaded messages are processed by the hosted app. AI analysis sends up to 200 recent selected messages and 16,000 characters to Google Gemini only after consent. V1.1 additionally masks detected participant names, common phone numbers, emails and web links. This is best-effort redaction, not guaranteed anonymization. PDF charts use anonymous participant rankings, but AI output may contain personal information. Do not upload or publish private chats without permission.
 
 Reply gaps and session starts are heuristics, not direct-reply detection. TextBlob may misclassify Hinglish and sarcasm. AI summaries cover a limited sample and can be inaccurate. Export formats vary; media contents are not analyzed.
 
 ## Project status
 
-The redesigned app is maintained on `chatlens-ui`. Live deployment includes the dashboard and Gemini integration. Screenshots should use synthetic demo data.
+The redesigned app is maintained on `chatlens-ui`. Live deployment includes the dashboard and Gemini integration. V1.1 introduces improved media detection, text cleaning, emoji counting, a dark word cloud, richer synthetic data and persistent AI results. These latest changes are committed; deployment regression testing remains pending. Public screenshots are intentionally omitted until privacy-safe images can be uploaded.
