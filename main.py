@@ -15,8 +15,7 @@ st.markdown("""<style>
 h1,h2,h3 {color:#f1f5f9}
 .stButton button {border-radius:10px}
 </style>""", unsafe_allow_html=True)
-st.title("ChatLens")
-st.caption("CONVERSATION INTELLIGENCE  /  Beyond Messages. Into Insights.")
+st.markdown("""<div style="padding:24px;border:1px solid #23483e;border-radius:20px;background:linear-gradient(120deg,#122b28,#111827);margin-bottom:20px"><div style="color:#34d399;font-size:12px;letter-spacing:3px">CONVERSATION INTELLIGENCE</div><h1 style="margin:0;font-size:48px">◈ ChatLens</h1><p style="color:#a8b5c7;margin:0">Beyond Messages. Into Insights.</p></div>""", unsafe_allow_html=True)
 st.sidebar.header("ChatLens workspace")
 source = st.sidebar.radio("Data source", ["Demo conversation", "Upload WhatsApp export"], index=0)
 uploaded = None
@@ -44,13 +43,23 @@ if df.empty:
     st.warning("No supported messages found. The current parser expects bracketed day/month/year timestamps with AM/PM.")
     st.stop()
 user = st.sidebar.selectbox("Participant", ["Overall"] + sorted(df["user"].unique().tolist()))
-view = df if user == "Overall" else df[df["user"] == user]
+bounds = st.sidebar.date_input("Date range", value=(df["date"].min().date(), df["date"].max().date()), min_value=df["date"].min().date(), max_value=df["date"].max().date())
+if len(bounds) != 2:
+    st.info("Select both dates.")
+    st.stop()
+window = df[df["date"].dt.date.between(bounds[0], bounds[1])].copy()
+view = window if user == "Overall" else window[window["user"] == user]
+if view.empty:
+    st.info("No messages in this selection.")
+    st.stop()
 st.sidebar.caption("Messages are processed by the hosted app. Only upload chats you have permission to analyze.")
 st.caption(f"{view['date'].min():%d %b %Y} — {view['date'].max():%d %b %Y}")
 n, words, _, links = helper.fetch_stats("Overall", view)
 media = view["message"].str.strip().eq("<Media omitted>").sum()
 for col, label, value in zip(st.columns(4), ["Messages", "Words", "Media omitted", "Links"], [n, words, media, links]):
     col.metric(label, f"{value:,}")
+
+alt.data_transformers.disable_max_rows()
 
 def chart_style(chart):
     return chart.properties(height=270).configure_view(stroke=None).configure_axis(labelColor="#a8b5c7", titleColor="#a8b5c7", gridColor="#263546").configure_legend(labelColor="#a8b5c7", titleColor="#a8b5c7").configure(background="transparent")
@@ -105,6 +114,22 @@ with insights:
     st.caption("TextBlob is a basic English sentiment estimator; Hinglish, sarcasm and context may be misclassified.")
     st.write(f"Most active participant: **{view['user'].value_counts().idxmax()}**")
     st.metric("Average message length", f"{view['message'].str.len().mean():.1f} characters")
+    st.subheader("Response patterns")
+    ordered = window.sort_values("date", kind="stable").copy()
+    ordered["gap_minutes"] = ordered["date"].diff().dt.total_seconds() / 60
+    switches = ordered["user"].ne(ordered["user"].shift())
+    replies = ordered[switches & ordered["gap_minutes"].between(0, 60)]
+    if user != "Overall":
+        replies = replies[replies["user"] == user]
+    a,b = st.columns(2)
+    a.metric("Median reply gap", f"{replies['gap_minutes'].median():.1f} min" if not replies.empty else "N/A")
+    b.metric("Observed reply transitions", len(replies))
+    st.caption("Estimated from consecutive messages by different senders within 60 minutes; not proof of a direct reply.")
+    starts = ordered[ordered["gap_minutes"].isna() | ordered["gap_minutes"].gt(360)]
+    st.subheader("Session initiators")
+    initiators = starts["user"].value_counts().rename_axis("Participant").reset_index(name="Sessions")
+    st.altair_chart(chart_style(alt.Chart(initiators).mark_bar(color="#34d399").encode(x="Sessions:Q",y=alt.Y("Participant:N",sort="-x"),tooltip=["Participant","Sessions"])),use_container_width=True,theme=None)
+    st.caption("All participants in the selected date range; sessions start after more than six hours of inactivity, including the first observed message.")
     st.caption("These are descriptive statistics, not personality or relationship assessments.")
 with history:
     st.subheader("Explore messages")
